@@ -2,7 +2,7 @@
 
 BenchmarkDotNet harness for measuring allocation/memory behavior of QuestLog's hot paths — currently the AppleScript wire-format parser (`AppleScriptOutlookService.ParseEmails`) and its per-record `ParseDate` fallback chain.
 
-This project is intentionally **not** part of `QuestLog.slnx`: `CD.yml` runs a bare `dotnet publish` on the solution, and a benchmark exe in the solution would be published and packed into the Velopack installer.
+The project is part of `QuestLog.slnx`; the installer is protected by `CD.yml` publishing only `QuestLog.GUI/QuestLog.GUI.csproj` (a bare solution publish would pack the benchmark exe into the Velopack installer).
 
 ## Run
 
@@ -12,7 +12,7 @@ dotnet run --project QuestLog.Benchmarks -c Release
 
 # Filter to one class / one method
 dotnet run --project QuestLog.Benchmarks -c Release -- --filter '*EmailParsing*'
-dotnet run --project QuestLog.Benchmarks -c Release -- --filter '*ParseDate_Valid*'
+dotnet run --project QuestLog.Benchmarks -c Release -- --filter '*EnUS*'
 
 # Fast smoke run (single short iteration, results are not statistically valid)
 dotnet run --project QuestLog.Benchmarks -c Release -- --job Dry
@@ -22,6 +22,6 @@ Every benchmark class uses `[MemoryDiagnoser]`, so the report includes `Allocate
 
 ## Coverage notes
 
-- `ParseEmails` is parameterized over email count (`50/500/2000`) and body size (`1 KiB/64 KiB`) — the dominant allocations are `string.Split` arrays, per-field `Trim`, and the `Email` objects themselves.
-- `ParseDate` covers the hit-on-first-`TryParse` path and the worst case: an unparseable string walks all cultures × explicit formats before returning `DateTime.MinValue`.
+- `ParseEmails` is parameterized over email count (`50` = the production fetch size in `MainWindowViewModel`, `200` = large-inbox stress) and date locale (`en-US`/`pl-PL` — the two shapes osascript emits). Payloads replicate the real wire format from `GetEmails.applescript`: plain-text bodies newline-flattened and pre-truncated at 500 chars + `"..."`, numeric ids, occasionally empty senders/bodies, no separator characters inside fields. Body size is not a parameter — the script caps it, so larger bodies can never reach the parser. The dominant allocations are `string.Split` arrays, per-field `Trim`, and the `Email` objects themselves.
+- `ParseDate` covers both real osascript date shapes plus the worst case: an unparseable string walks all cultures × explicit formats before returning `DateTime.MinValue`. Which path the localized inputs hit depends on the host machine's `CurrentCulture` — the same culture-dependence production has.
 - `IEmailService`'s osascript calls are macOS-only and not benchmarkable cross-platform; parsing is the platform-neutral memory-relevant surface.

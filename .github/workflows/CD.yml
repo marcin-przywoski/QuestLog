@@ -98,7 +98,10 @@ jobs:
           fi
 
       - name: Build & publish
-        run: dotnet publish --configuration Release -o publish -r win-x64 -p:Version=$env:RELEASE_VERSION
+        # Publish only the GUI project: the solution also contains QuestLog.Benchmarks,
+        # and a bare solution publish would pack its exe + BenchmarkDotNet DLLs into
+        # the Velopack installer (vpk pack takes everything in publish/).
+        run: dotnet publish QuestLog.GUI/QuestLog.GUI.csproj --configuration Release -o publish -r win-x64 -p:Version=$env:RELEASE_VERSION
 
       - name: Install Velopack CLI
         run: |
