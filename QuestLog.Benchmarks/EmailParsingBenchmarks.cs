@@ -102,7 +102,6 @@ namespace QuestLog.Benchmarks
                 }
 
                 string[] senderParts = Senders[random.Next(Senders.Length)].Split('|');
-
                 builder.Append(100000 + random.Next(900000));
                 builder.Append("||").Append(Subjects[random.Next(Subjects.Length)]);
                 builder.Append("||").Append(senderParts[0]);
@@ -119,21 +118,26 @@ namespace QuestLog.Benchmarks
         {
             int month = random.Next(12);
             int day = random.Next(1, 28);
-            int dayOfWeek = random.Next(7);
             int hour = random.Next(24);
             int minute = random.Next(60);
             int second = random.Next(60);
 
+            // TryParseExact validates weekday/date consistency, so the weekday must
+            // match the actual date — random mismatched weekdays would unrealistically
+            // push most records down the worst-case fallback chain.
+            var date = new DateTime(2026, month + 1, day);
+            int mondayFirstIndex = ((int)date.DayOfWeek + 6) % 7;
+
             if (dateLocale == "pl-PL")
             {
                 // macOS pl-PL coercion: "poniedziałek, 12 października 2026 o 10:30:00"
-                return $"{PlDays[dayOfWeek]}, {day} {PlMonths[month]} 2026 o {hour:D2}:{minute:D2}:{second:D2}";
+                return $"{PlDays[mondayFirstIndex]}, {day} {PlMonths[month]} 2026 o {hour:D2}:{minute:D2}:{second:D2}";
             }
 
             // macOS en-US coercion: "Monday, October 12, 2026 at 10:30:00 AM"
             int hour12 = hour % 12 == 0 ? 12 : hour % 12;
             string amPm = hour < 12 ? "AM" : "PM";
-            return $"{EnDays[dayOfWeek]}, {EnMonths[month]} {day}, 2026 at {hour12}:{minute:D2}:{second:D2} {amPm}";
+            return $"{EnDays[mondayFirstIndex]}, {EnMonths[month]} {day}, 2026 at {hour12}:{minute:D2}:{second:D2} {amPm}";
         }
 
         private static string BuildBody(Random random)

@@ -27,8 +27,9 @@ namespace QuestLog.Benchmarks
         }
 
         // Unparseable input: exercises the full fallback chain (2 cultures ×
-        // TryParse + 6 formats × 2 cultures × TryParseExact) — the worst case.
-        [Benchmark(Baseline = true)]
+        // TryParse + 6 formats × 2 cultures × TryParseExact) — the worst-case
+        // bound. Not a baseline: ratios against a pathological input read backwards.
+        [Benchmark]
         public DateTime ParseDate_Unparseable()
         {
             return AppleScriptOutlookService.ParseDate("not a date at all");
